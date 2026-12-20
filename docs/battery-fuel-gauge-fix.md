@@ -77,11 +77,29 @@ current_now  = 328000    µA  (0.33 A)
 
 ## ⚠️ Persistence
 
-This edits `/boot/dtbs/...`, which the **kernel package overwrites on `apk upgrade`** (of `linux-postmarketos-qcom-sdm845`), reverting the fix. Options:
+This edits `/boot/dtbs/...`, which the **kernel package overwrites on `apk upgrade`** (of `linux-postmarketos-qcom-sdm845`), reverting the fix.
 
-- Re‑run the patch after each kernel upgrade, **or**
-- Add a small apk/boot‑deploy hook that re‑applies it automatically, **or**
-- Best: get the DT `compatible` fixed upstream (`ti,bq27541`) so it's permanent for everyone.
+### Automatic re-apply: apk commit hook
+
+[`hooks/zz-fajita-battery-dt-fix`](../hooks/zz-fajita-battery-dt-fix) runs after every apk transaction. If the battery node says `ti,bq27411`, it patches it to `ti,bq27541` with `fdtput` and runs `mkinitfs`, which rebuilds and flashes the boot image. If the node is already correct, or has some other value, it does nothing.
+
+```sh
+doas apk add dtc    # provides fdtget/fdtput; keep it installed
+doas install -m 755 zz-fajita-battery-dt-fix /etc/apk/commit_hooks.d/
+```
+
+Test it without waiting for a kernel upgrade. Reinstalling the kernel package restores the unpatched dtb, and the hook should patch it again:
+
+```sh
+doas apk fix linux-postmarketos-qcom-sdm845
+grep fajita-battery-dt-fix /var/log/apk.log
+fdtget /boot/dtbs/qcom/sdm845-oneplus-fajita.dtb \
+    /soc@0/geniqup@ac0000/i2c@a88000/bq27441-battery@55 compatible   # ti,bq27541
+```
+
+During a kernel upgrade the kernel's own trigger flashes boot_a first, unpatched; the hook then flashes it again, patched. Reboot only after apk has finished.
+
+The permanent fix is still to get the DT `compatible` changed upstream (`ti,bq27541`), so it works for everyone.
 
 ## Notes
 

@@ -1,0 +1,46 @@
+Subject: [PATCH] power: supply: bq27xxx: report discharging before the full flag
+
+bq27xxx_battery_current_and_status() returns POWER_SUPPLY_STATUS_FULL
+whenever the gauge's full-charge (FC) flag is set, before it looks at
+the sign of the current. The bq27541 on the OnePlus 6T (fajita) keeps
+FC set until the state of charge drops below its FC clear threshold
+(about 98%), so after unplugging a full phone the driver keeps
+reporting "Full" while the battery is discharging. upower turns that
+into "fully-charged" and Phosh shows the charging-style full icon until
+the battery reaches 98%.
+
+Check for a negative current first, so a discharging battery is always
+reported as discharging. A charging or idle battery with FC set is
+still reported as full.
+
+Tested on fajita with postmarketOS/Nura v26.12, kernel 7.1-rc1
+(linux-postmarketos-qcom-sdm845): at 100% with the charger idle,
+status is now "Discharging" (-138 mA) instead of "Full".
+---
+ drivers/power/supply/bq27xxx_battery.c | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/power/supply/bq27xxx_battery.c b/drivers/power/supply/bq27xxx_battery.c
+--- a/drivers/power/supply/bq27xxx_battery.c
++++ b/drivers/power/supply/bq27xxx_battery.c
+@@ -1899,12 +1899,17 @@
+ 		val_curr->intval = curr;
+ 
+ 	if (val_status) {
+-		if (bq27xxx_battery_is_full(di, flags))
++		/*
++		 * The full-charge flag stays set until the state of charge
++		 * drops below the gauge's FC clear threshold, so a negative
++		 * current must win over it: the battery is discharging.
++		 */
++		if (curr < 0)
++			val_status->intval = POWER_SUPPLY_STATUS_DISCHARGING;
++		else if (bq27xxx_battery_is_full(di, flags))
+ 			val_status->intval = POWER_SUPPLY_STATUS_FULL;
+ 		else if (curr > 0)
+ 			val_status->intval = POWER_SUPPLY_STATUS_CHARGING;
+-		else if (curr < 0)
+-			val_status->intval = POWER_SUPPLY_STATUS_DISCHARGING;
+ 		else
+ 			val_status->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
+ 	}

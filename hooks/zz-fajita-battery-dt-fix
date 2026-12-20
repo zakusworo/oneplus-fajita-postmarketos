@@ -1,0 +1,36 @@
+#!/bin/sh
+# Re-apply the OnePlus 6T (fajita) battery fuel-gauge DT fix after apk transactions.
+# The kernel package ships the battery node as compatible "ti,bq27411", which makes
+# the gauge report garbage (capacity 22200, temp -273 C). The chip answers on the
+# bq27541 register map, so patch the node and rebuild/flash the boot image.
+# Runs after the kernel's own mkinitfs trigger, so a kernel upgrade flashes boot_a
+# twice: first unpatched, then patched here.
+
+DTB=/boot/dtbs/qcom/sdm845-oneplus-fajita.dtb
+NODE=/soc@0/geniqup@ac0000/i2c@a88000/bq27441-battery@55
+BAD=ti,bq27411
+GOOD=ti,bq27541
+TAG=fajita-battery-dt-fix
+
+[ "$1" = post-commit ] || exit 0
+[ -f "$DTB" ] || exit 0
+
+cur=$(/usr/bin/fdtget "$DTB" "$NODE" compatible 2>/dev/null) || {
+	echo "$TAG: node $NODE not found in $DTB, skipping" >&2
+	exit 0
+}
+
+[ "$cur" = "$GOOD" ] && exit 0
+
+if [ "$cur" != "$BAD" ]; then
+	echo "$TAG: unexpected compatible '$cur', leaving it alone" >&2
+	exit 0
+fi
+
+echo "$TAG: patching $cur -> $GOOD and rebuilding boot image"
+/usr/bin/fdtput -t s "$DTB" "$NODE" compatible "$GOOD" || {
+	echo "$TAG: fdtput failed" >&2
+	exit 0
+}
+mkinitfs || echo "$TAG: mkinitfs failed, run 'doas mkinitfs' by hand" >&2
+exit 0

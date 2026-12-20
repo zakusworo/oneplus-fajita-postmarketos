@@ -31,6 +31,7 @@ The two hard `❌` items (camera, OTG) are **upstream mainline gaps** — they a
 
 - **[Installing postmarketOS on fajita](docs/install-postmarketos.md)** — flashing via fastboot, first boot, SSH.
 - **[Battery fuel‑gauge fix (bq27411 → bq27541)](docs/battery-fuel-gauge-fix.md)** — the fix for garbage battery %/voltage and the stuck charging icon. ⭐
+- **[“Full” icon after unplugging](docs/full-icon-after-unplug.md)** — `bq27xxx` driver patch and an on-phone kernel package build.
 - **[Mobian vs postmarketOS on fajita](docs/mobian-vs-postmarketos.md)** — head‑to‑head comparison.
 - **[Known issues](docs/known-issues.md)** — camera, OTG, sensors, and what is/isn't fixable.
 

@@ -18,6 +18,10 @@ These apply to postmarketOS and other mainline distros unless noted.
 - Wrong DT `compatible` (`ti,bq27411`) for a chip that speaks the `bq27541` map → garbage readings and a stuck charging icon.
 - **Fixed** by changing the compatible — see [battery-fuel-gauge-fix.md](battery-fuel-gauge-fix.md).
 
+## "Full" icon after unplugging — cosmetic, ✅ fixable with a kernel patch
+- After charging to 100% and unplugging, Phosh keeps the full-charged icon (with the bolt) until the battery drops to about 98%.
+- The upstream `bq27xxx` driver reports `Full` from the gauge's full-charge flag before it checks whether current is flowing out. See [full-icon-after-unplug.md](full-icon-after-unplug.md).
+
 ## Reboot / shutdown hang — distro‑dependent
 - On some distros (e.g. Mobian) `reboot`/`poweroff` hangs at the console ("system will reboot now"); recover by holding **Power ~10–15 s**.
 - **postmarketOS reboots/shuts down cleanly** on this device.
